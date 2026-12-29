@@ -1,0 +1,46 @@
+name: US daily stock screening
+
+on:
+  schedule:
+    # 星期一至五 UTC 22:00（即美股收市後，香港時間星期二至六朝早 06:00）
+    - cron: '0 22 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screen-us:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install AlphaSift and yfinance
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . yfinance
+
+      - name: Run US daily screening and push to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NOTIFY_URLS: ${{ secrets.NOTIFY_URLS }}
+        run: |
+          alphasift daily-report --markets us --output-html us_daily_report.html --push
+
+      - name: Upload US daily HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: us-daily-report
+          path: us_daily_report.html
+          if-no-files-found: ignore
+          retention-days: 30
