@@ -34,6 +34,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           NOTIFY_URLS: ${{ secrets.NOTIFY_URLS }}
         run: |
+          alphasift screen us_momentum_quality --market us --no-llm
           alphasift daily-report --markets us --output-html us_daily_report.html --push
 
       - name: Upload US daily HTML report
